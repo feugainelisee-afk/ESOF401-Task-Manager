@@ -1,0 +1,14 @@
+
+# Python virtual environment
+venv/
+__pycache__/
+*.pyc
+
+# Python testing and cache
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+
+# Git
+.git/
