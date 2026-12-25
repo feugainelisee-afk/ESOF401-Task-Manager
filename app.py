@@ -1,6 +1,7 @@
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 import logging
+from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
 
 app = Flask(__name__)
 
@@ -9,6 +10,23 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s"
 )
+
+# Prometheus request counter
+REQUEST_COUNT = Counter(
+    "task_manager_requests_total",
+    "Total number of HTTP requests",
+    ["method", "endpoint", "status"]
+)
+
+# Record every HTTP request
+@app.after_request
+def record_request(response):
+    REQUEST_COUNT.labels(
+        request.method,
+        request.path,
+        response.status_code
+    ).inc()
+    return response
 
 tasks = []
 
@@ -47,6 +65,14 @@ def manage_tasks():
         return jsonify(task), 201
 
     return jsonify(tasks)
+
+# Prometheus metrics endpoint
+@app.route("/metrics")
+def metrics():
+    return Response(
+        generate_latest(),
+        mimetype=CONTENT_TYPE_LATEST
+    )
 
 # Run application
 if __name__ == "__main__":
